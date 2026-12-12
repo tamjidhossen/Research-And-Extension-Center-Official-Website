@@ -14,6 +14,7 @@ import ProtectedRoute from "./components/Admin/ProtectedRoute";
 import ReviewerPage from "./components/Reviewer/ReviewerPage";
 import InvoiceSubmissionPage from "./components/Reviewer/InvoiceSubmission";
 import NoticeManagerLogin from "./components/NoticeManager/Login";
+import ForgotPassword from "./components/Auth/ForgotPassword";
 import NoticeManagerDashboard from "./components/NoticeManager/Dashboard";
 import NoticeManagerProtectedRoute from "./components/NoticeManager/ProtectedRoute";
 import DeveloperInfo from "./components/DeveloperInfo/DeveloperInfo";
@@ -58,6 +59,16 @@ const router = createBrowserRouter(
                 {/* <Route path="register" element={<AdminRegister />} /> */}
                 <Route path="login" element={<AdminLogin />} />
                 <Route
+                    path="forgot-password"
+                    element={
+                        <ForgotPassword
+                            title="Admin"
+                            apiBase="/api/admin"
+                            loginPath="/admin/login"
+                        />
+                    }
+                />
+                <Route
                     path="dashboard"
                     element={
                         <ProtectedRoute>
@@ -70,6 +81,16 @@ const router = createBrowserRouter(
             </Route>
             <Route path="/notice-manager" errorElement={<NotFound />}>
                 <Route path="login" element={<NoticeManagerLogin />} />
+                <Route
+                    path="forgot-password"
+                    element={
+                        <ForgotPassword
+                            title="Notice Manager"
+                            apiBase="/api/admin/noticer"
+                            loginPath="/notice-manager/login"
+                        />
+                    }
+                />
                 <Route
                     path="dashboard"
                     element={
