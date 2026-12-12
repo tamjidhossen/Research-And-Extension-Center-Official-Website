@@ -1,6 +1,7 @@
 const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
+const crypto = require("crypto");
 
 // Ensure Directory Exists
 const ensureDirectoryExists = (dir) => {
@@ -26,8 +27,8 @@ const storage = multer.diskStorage({
         cb(null, uploadPath);
     },
     filename: function (req, file, cb) {
-        const uniqueSuffix = Date.now() + "-" + Math.round(Math.random() * 1e9);
-        cb(null, file.fieldname + "-" + uniqueSuffix + path.extname(file.originalname));
+        const uniqueSuffix = Date.now() + "-" + crypto.randomBytes(6).toString("hex");
+        cb(null, file.fieldname + "-" + uniqueSuffix + path.extname(file.originalname).toLowerCase());
     },
 });
 
@@ -46,7 +47,7 @@ const upload = (req, res, next) => {
     const uploadMiddleware = multer({
         storage: storage,
         fileFilter: fileFilter,
-        limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+        limits: { fileSize: 5 * 1024 * 1024, files: 3, fields: 50 }, // 5MB limit
     }).fields([
         { name: "marksheet", maxCount: 1 },
         { name: "evaluation_sheet", maxCount: 1 }, // Optional field

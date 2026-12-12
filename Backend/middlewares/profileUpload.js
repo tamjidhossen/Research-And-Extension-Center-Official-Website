@@ -15,7 +15,8 @@ const storage = multer.diskStorage({
     },
     filename: function (req, file, cb) {
         const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1E9) + '-' + "profile";
-        cb(null, uniqueSuffix + path.extname(file.originalname));
+        const ext = file.mimetype === 'image/png' ? '.png' : (path.extname(file.originalname).toLowerCase() === '.jpeg' ? '.jpeg' : '.jpg');
+        cb(null, uniqueSuffix + ext);
     }
 });
 
@@ -32,7 +33,7 @@ const fileFilter = (req, file, cb) => {
 // Upload middleware
 const upload = multer({
     storage: storage,
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB limit
+    limits: { fileSize: 5 * 1024 * 1024, files: 1 }, // 5MB limit
     fileFilter: fileFilter
 });
 
