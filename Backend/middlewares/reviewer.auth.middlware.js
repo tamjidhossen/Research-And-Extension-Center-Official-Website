@@ -15,7 +15,7 @@ const authReview = async (req, res, next) => {
         return res.status(401).json({ success: false, message: 'Unauthorized' });
     }
     try {
-        const decoded = jwt.verify(token, process.env.SECRET_KEY_REVIEWER);
+        const decoded = jwt.verify(token, process.env.SECRET_KEY_REVIEWER, { algorithms: ['HS256'] });
         let proposal;
         if (!decoded.proposal_id || !decoded.reviewer_id || !decoded.proposal_type) {
             return res.status(401).json({ success: false, message: 'Unauthorized' });
@@ -59,7 +59,7 @@ const authenticate = async (req, res, next) => {
             return res.status(401).json({ success: false, message: "Unauthorized" });
         }
 
-        const decoded = jwt.verify(token, process.env.SECRET_KEY_REVIEWER);
+        const decoded = jwt.verify(token, process.env.SECRET_KEY_REVIEWER, { algorithms: ['HS256'] });
 
         if (!decoded.reviewer_id || !decoded.fiscal_year || decoded.message !== "invoice") {
             return res.status(401).json({ success: false, message: "Unauthorized" });

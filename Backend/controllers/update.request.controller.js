@@ -182,7 +182,7 @@ const verifyRequestToken = async (req, res) => {
         // Verify token
         let decoded;
         try {
-            decoded = jwt.verify(token, process.env.SECRET_KEY_UPDATE_REQUEST);
+            decoded = jwt.verify(token, process.env.SECRET_KEY_UPDATE_REQUEST, { algorithms: ["HS256"] });
         } catch (error) {
             return res
                 .status(401)

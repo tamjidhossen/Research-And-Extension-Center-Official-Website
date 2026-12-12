@@ -10,11 +10,9 @@ const {
 const { Reviewer } = require("../models/reviewer.model.js");
 const { Invoice } = require("../models/invoice.model.js");
 const Admin = require("../models/admin.model.js");
-const crypto = require("crypto");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const {
-    sendPasswordResetMail,
     sendMailToReviewer,
     sendMailInvoiceToReviewer,
 } = require("../config/emailConfig.js");
@@ -74,6 +72,9 @@ const registerAdmin = async (req, res) => {
 const loginAdmin = async (req, res) => {
     try {
         const { email, password } = req.body;
+        if (typeof email !== "string" || typeof password !== "string") {
+            return res.status(400).json({ success: false, message: "Invalid email or password" });
+        }
 
         // Validate input
         if (!email || !password) {
@@ -131,57 +132,6 @@ const getProposalOverviews = async (req, res) => {
         console.error("Error fetching proposal settings:", error);
         res.status(500).json({ error: "Internal Server Error" });
     }
-};
-
-const requestPasswordReset = async (req, res) => {
-    const { email } = req.body;
-
-    const user = await Admin.findOne({ email });
-    if (!user) return res.status(404).json({ message: "User not found" });
-
-    // Generate a secure random token
-    const resetToken = crypto.randomBytes(32).toString("hex");
-    const hashedToken = crypto
-        .createHash("sha256")
-        .update(resetToken)
-        .digest("hex");
-
-    // Store token in DB with expiry (1 hour)
-    user.resetPasswordToken = hashedToken;
-    user.resetPasswordExpires = Date.now() + 3600000; // 1 hour expiration
-    await user.save();
-
-    // Send email with reset link
-    const resetLink = `https://yourapp.com/reset-password?token=${resetToken}`;
-    await sendPasswordResetMail(email, resetLink);
-
-    res.status(200).json({
-        token: resetToken,
-        user: user,
-        message: "Password reset email sent.",
-    });
-};
-
-const resetPassword = async (req, res) => {
-    const { token, newPassword } = req.body;
-
-    const hashedToken = crypto.createHash("sha256").update(token).digest("hex");
-
-    const user = await Admin.findOne({
-        resetPasswordToken: hashedToken,
-        resetPasswordExpires: { $gt: Date.now() },
-    });
-
-    if (!user)
-        return res.status(400).json({ message: "Invalid or expired token" });
-    user.password = newPassword;
-    // Clear reset token fields
-    user.resetPasswordToken = undefined;
-    user.resetPasswordExpires = undefined;
-    await user.save();
-    res.status(200).json({
-        message: "Password reset successful. You can now log in.",
-    });
 };
 
 const updateFiscalYear = async (req, res) => {
@@ -1133,8 +1083,6 @@ module.exports = {
     getProposal,
     registerAdmin,
     loginAdmin,
-    requestPasswordReset,
-    resetPassword,
     sentToReviewer,
     updateFiscalYear,
     addReviewer,
