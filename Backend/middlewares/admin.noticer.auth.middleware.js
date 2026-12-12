@@ -1,5 +1,6 @@
 const AdminNoticer = require("../models/admin.noticer.model");
 const jwt = require("jsonwebtoken");
+const { issuedBeforePasswordChange } = require("../utils/passwordChange.js");
 
 module.exports.authAdminNoticer = async (req, res, next) => {
     let token = null;
@@ -22,6 +23,9 @@ module.exports.authAdminNoticer = async (req, res, next) => {
         const user = await AdminNoticer.findOne({ _id: decoded._id });
         if (!user) {
             return res.status(401).json({ success: false, message: "User not found" });
+        }
+        if (issuedBeforePasswordChange(decoded, user)) {
+            return res.status(401).json({ success: false, message: "Session expired. Please log in again." });
         }
 
         req.user = user;

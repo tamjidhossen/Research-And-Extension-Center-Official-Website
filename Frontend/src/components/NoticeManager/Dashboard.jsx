@@ -4,6 +4,7 @@ import { User, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import NoticesDashboard from "../Admin/NoticesDashboard";
 import Cookies from "js-cookie";
+import ChangePasswordDialog from "@/components/Auth/ChangePasswordDialog";
 import api from "../../lib/api"
 
 export default function NoticeManagerDashboard() {
@@ -55,6 +56,12 @@ export default function NoticeManagerDashboard() {
                 <User className="h-4 w-4" />
                 <span className="hidden sm:inline">{noticeManagerName}</span>
               </div>
+              <ChangePasswordDialog
+                apiPath="/api/admin/noticer/change-password"
+                onNewToken={(token) =>
+                  Cookies.set("noticeManagerToken", token, { expires: 1 })
+                }
+              />
               <Button
                 variant="outline"
                 size="sm"

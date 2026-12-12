@@ -21,6 +21,8 @@ const adminNoticerSchema = new mongoose.Schema({
         select: false,
         minlength: [6, "Password must be at least 6 characters long"],
     },
+    // Sessions (tokens) issued before this time are no longer accepted.
+    password_changed_at: { type: Date },
     resetPasswordToken: { type: String },
     resetPasswordExpires: { type: String },
 });

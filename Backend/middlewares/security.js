@@ -42,6 +42,17 @@ const loginLimiter = rateLimit({
     message: limitMessage("Too many login attempts. Please try again after 15 minutes."),
 });
 
+// Changing the password from the panel: 5 wrong current passwords per
+// 15 minutes per IP; a successful change does not count.
+const changePasswordLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    skipSuccessfulRequests: true,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: limitMessage("Too many attempts. Please try again after 15 minutes."),
+});
+
 // Public submissions / uploads (generous, campus networks share IPs).
 const submitLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -73,6 +84,7 @@ module.exports = {
     sanitizeInput,
     stripOperators,
     loginLimiter,
+    changePasswordLimiter,
     submitLimiter,
     tokenLimiter,
     globalLimiter,

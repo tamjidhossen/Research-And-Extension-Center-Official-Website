@@ -1,5 +1,6 @@
 const adminModel = require('../models/admin.model.js');
 const jwt = require('jsonwebtoken');
+const { issuedBeforePasswordChange } = require('../utils/passwordChange.js');
 
 module.exports.authAdmin = async (req, res, next) => {
     let token = null;
@@ -19,6 +20,9 @@ module.exports.authAdmin = async (req, res, next) => {
         const user = await adminModel.findOne({ _id: decoded._id });
         if (!user) {
             return res.status(401).json({ success: false, message: 'User not found' });
+        }
+        if (issuedBeforePasswordChange(decoded, user)) {
+            return res.status(401).json({ success: false, message: 'Session expired. Please log in again.' });
         }
         req.user = user;
         next();
