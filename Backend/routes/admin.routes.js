@@ -8,6 +8,7 @@ const { sanitizeInput, loginLimiter } = require("../middlewares/security.js");
 
 // router.post('/register', adminController.registerAdmin);
 router.post("/login", loginLimiter, adminController.loginAdmin);
+router.post("/login/verify-otp", loginLimiter, adminController.verifyAdminLoginOtp);
 
 router.get("/all", adminMiddileware.authAdmin, adminController.getAllAdmins);
 router.get(
