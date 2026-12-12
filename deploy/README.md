@@ -111,12 +111,12 @@ Add `--drop` to replace existing collections. Uploaded files are restored by cop
 
 ## 6. Admin accounts
 
-The password-reset endpoints were removed. Set or change admin passwords from the server:
+The old link-based password-reset endpoints were removed (they were insecure); admins and notice managers now reset their own password with an email code (see "Forgot password" below). An administrator can also set a password directly from the server:
 ```bash
 docker compose exec -it rec_backend node scripts/set-admin-password.js admin <email>
 docker compose exec -it rec_backend node scripts/set-admin-password.js noticer <email>
 ```
-The script asks for the password twice (hidden, at least 12 characters), hashes it with bcrypt and clears any pending reset token.
+The script asks for the password twice (hidden, at least 12 characters), hashes it with bcrypt, clears any pending reset token and signs out every session that was opened with the old password.
 
 ### Two-step login (email code)
 
@@ -136,6 +136,22 @@ Rules:
 docker compose exec -T rec_backend node -e "require('nodemailer').createTransport({service:'gmail',auth:{user:process.env.EMAIL_USERNAME,pass:process.env.EMAIL_PASSWORD}}).verify().then(()=>console.log('Gmail OK')).catch(e=>console.log('FAILED',e.message))"
 ```
 Then set `LOGIN_OTP_ENABLED=true` and run `docker compose up -d rec_backend`. To switch it off in an emergency, set it to `false` and restart the backend the same way.
+
+### Forgot password (email code)
+
+The login pages have a **Forgot password?** link (`/admin/forgot-password` and `/notice-manager/forgot-password`).
+1. The user enters their email. The page always answers "If this email belongs to an account, a reset code has been sent", whether or not the account exists, so the form cannot be used to discover admin emails.
+2. If the account exists, a 6-digit code is emailed. The user enters the code with a new password (twice).
+
+Rules:
+- A code is valid for **10 minutes**, works **once**; asking again within **60 seconds** keeps the code already sent.
+- After **5 wrong codes** the code is destroyed and a new one must be requested.
+- New password: at least **10 characters**, with letters and numbers, and different from the current one.
+- After a reset, every logged-in session of that account is signed out and a "Your password was changed" email is sent (with time and IP).
+- Rate limits per IP: 5 code requests and 10 wrong codes per 15 minutes.
+- Codes are stored only as hashes in the same `loginotps` collection (`purpose: "reset"`); a reset code can never be used as a login code or for another account type.
+
+This works only when email works; it does not depend on `LOGIN_OTP_ENABLED`. Whoever controls the account's mailbox can reset the password, so the mailbox itself must be protected (strong password and 2-step verification on Gmail).
 
 ## 7. Backups
 
