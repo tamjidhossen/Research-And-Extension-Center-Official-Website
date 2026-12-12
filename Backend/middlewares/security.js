@@ -42,6 +42,26 @@ const loginLimiter = rateLimit({
     message: limitMessage("Too many login attempts. Please try again after 15 minutes."),
 });
 
+// Password reset: requesting a code always "succeeds" (so it cannot reveal
+// which emails exist), so every request counts.
+const resetRequestLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 5,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: limitMessage("Too many password reset requests. Please try again after 15 minutes."),
+});
+
+// Entering the reset code: wrong codes count, a successful reset does not.
+const resetVerifyLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    skipSuccessfulRequests: true,
+    standardHeaders: "draft-7",
+    legacyHeaders: false,
+    message: limitMessage("Too many attempts. Please try again after 15 minutes."),
+});
+
 // Public submissions / uploads (generous, campus networks share IPs).
 const submitLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -73,6 +93,8 @@ module.exports = {
     sanitizeInput,
     stripOperators,
     loginLimiter,
+    resetRequestLimiter,
+    resetVerifyLimiter,
     submitLimiter,
     tokenLimiter,
     globalLimiter,

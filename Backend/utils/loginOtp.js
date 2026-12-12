@@ -33,7 +33,7 @@ class OtpError extends Error {
  * emails the code and returns the challenge id for the client.
  */
 const startLoginChallenge = async (accountType, account, requestInfo = {}) => {
-    const recent = await LoginOtp.findOne({ account_type: accountType, account_id: account._id })
+    const recent = await LoginOtp.findOne({ account_type: accountType, account_id: account._id, purpose: { $ne: "reset" } })
         .sort({ createdAt: -1 })
         .lean();
     if (recent && Date.now() - new Date(recent.createdAt).getTime() < OTP_RESEND_COOLDOWN_SECONDS * 1000) {
@@ -42,7 +42,7 @@ const startLoginChallenge = async (accountType, account, requestInfo = {}) => {
     }
 
     // Only the newest code is valid.
-    await LoginOtp.deleteMany({ account_type: accountType, account_id: account._id });
+    await LoginOtp.deleteMany({ account_type: accountType, account_id: account._id, purpose: { $ne: "reset" } });
 
     const challengeId = crypto.randomBytes(32).toString("hex");
     const code = String(crypto.randomInt(0, 1000000)).padStart(6, "0");
@@ -52,6 +52,7 @@ const startLoginChallenge = async (accountType, account, requestInfo = {}) => {
         code_hash: hashCode(challengeId, code),
         account_type: accountType,
         account_id: account._id,
+        purpose: "login",
         expires_at: new Date(Date.now() + OTP_TTL_MINUTES * 60 * 1000),
     });
 
@@ -84,7 +85,11 @@ const verifyLoginChallenge = async (accountType, challengeId, code) => {
         throw new OtpError("Enter the 6-digit code from your email.");
     }
 
-    const doc = await LoginOtp.findOne({ challenge_hash: sha256(challengeId), account_type: accountType });
+    const doc = await LoginOtp.findOne({
+        challenge_hash: sha256(challengeId),
+        account_type: accountType,
+        purpose: { $ne: "reset" },
+    });
     if (!doc || doc.expires_at.getTime() < Date.now()) {
         if (doc) await LoginOtp.deleteOne({ _id: doc._id });
         throw new OtpError("Invalid or expired code. Please log in again.");
@@ -116,6 +121,8 @@ const verifyLoginChallenge = async (accountType, challengeId, code) => {
 };
 
 module.exports = {
+    sha256,
+    maskEmail,
     isLoginOtpEnabled,
     startLoginChallenge,
     verifyLoginChallenge,

@@ -61,6 +61,10 @@ const askHidden = (question) =>
         user.resetPasswordToken = undefined;
         user.resetPasswordExpires = undefined;
     }
+    // Signs out every session that was opened with the old password.
+    if (user.schema.path("password_changed_at")) {
+        user.password_changed_at = new Date();
+    }
     await user.save();
     console.log(`Password updated for ${kind} ${user.email}`);
     await mongoose.disconnect();
