@@ -1,6 +1,6 @@
 const AdminNoticer = require("../models/admin.noticer.model");
 const jwt = require("jsonwebtoken");
-const { issuedBeforePasswordChange } = require("../utils/passwordReset.js");
+const { issuedBeforePasswordChange } = require("../utils/passwordChange.js");
 
 module.exports.authAdminNoticer = async (req, res, next) => {
     let token = null;

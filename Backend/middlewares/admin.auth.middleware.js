@@ -1,6 +1,6 @@
 const adminModel = require('../models/admin.model.js');
 const jwt = require('jsonwebtoken');
-const { issuedBeforePasswordChange } = require('../utils/passwordReset.js');
+const { issuedBeforePasswordChange } = require('../utils/passwordChange.js');
 
 module.exports.authAdmin = async (req, res, next) => {
     let token = null;

@@ -42,20 +42,11 @@ const loginLimiter = rateLimit({
     message: limitMessage("Too many login attempts. Please try again after 15 minutes."),
 });
 
-// Password reset: requesting a code always "succeeds" (so it cannot reveal
-// which emails exist), so every request counts.
-const resetRequestLimiter = rateLimit({
+// Changing the password from the panel: 5 wrong current passwords per
+// 15 minutes per IP; a successful change does not count.
+const changePasswordLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     limit: 5,
-    standardHeaders: "draft-7",
-    legacyHeaders: false,
-    message: limitMessage("Too many password reset requests. Please try again after 15 minutes."),
-});
-
-// Entering the reset code: wrong codes count, a successful reset does not.
-const resetVerifyLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 10,
     skipSuccessfulRequests: true,
     standardHeaders: "draft-7",
     legacyHeaders: false,
@@ -93,8 +84,7 @@ module.exports = {
     sanitizeInput,
     stripOperators,
     loginLimiter,
-    resetRequestLimiter,
-    resetVerifyLimiter,
+    changePasswordLimiter,
     submitLimiter,
     tokenLimiter,
     globalLimiter,

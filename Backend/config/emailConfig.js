@@ -47,48 +47,6 @@ const createResponsiveEmailTemplate = (content) => `
 const dhakaTime = () =>
   new Date().toLocaleString("en-GB", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" });
 
-/**
- * Emails the 6-digit code that lets an admin / notice manager set a new
- * password. Nothing changes until the code is entered on the website.
- */
-const sendPasswordResetCodeMail = async (to, name, code, minutes, requestInfo = {}) => {
-  const when = dhakaTime();
-  const emailContent = `
-      <div style="background-color: #065f46; color: white; padding: 40px 30px; text-align: center;">
-        <h1 style="font-size: 28px; font-weight: bold; margin: 0;">Password Reset Code</h1>
-        <p style="font-size: 18px; margin-top: 10px;">Research And Extension Center, JKKNIU</p>
-      </div>
-
-      <div style="padding: 30px; background-color: #fafefd; color: #065f46; font-family: Arial, sans-serif;">
-        <p style="font-size: 16px; line-height: 1.6;">Dear <strong>${escapeHtml(name || "User")}</strong>,</p>
-        <p style="font-size: 16px; line-height: 1.6;">Someone asked to reset the password of your account. Enter this code on the reset page to choose a new password. It expires in <strong>${minutes} minutes</strong> and can be used once.</p>
-
-        <div style="text-align: center; margin: 30px 0;">
-          <span style="display: inline-block; font-size: 34px; letter-spacing: 10px; font-weight: bold; background-color: #f0f9f6; border: 2px dashed #065f46; border-radius: 8px; padding: 15px 25px; font-family: 'Courier New', monospace;">${code}</span>
-        </div>
-
-        <p style="font-size: 14px; line-height: 1.6; color: #555;">
-          Requested: ${escapeHtml(when)} (Dhaka time)${requestInfo.ip ? `<br>From IP address: ${escapeHtml(requestInfo.ip)}` : ""}
-        </p>
-        <p style="font-size: 14px; line-height: 1.6; color: #b91c1c;">
-          <strong>If you did not ask for this, ignore this email.</strong> Your password stays the same. Never share this code with anyone.
-        </p>
-      </div>
-
-      <div style="background-color: #065f46; padding: 25px; text-align: center; font-size: 14px; color: white;">
-        <p style="margin: 0;">Research And Extension Center<br/>Jatiya Kabi Kazi Nazrul Islam University</p>
-      </div>
-    `;
-
-  return transporter.sendMail({
-    from: `"Research And Extension Center" <${process.env.EMAIL_USERNAME}>`,
-    to,
-    subject: `${code} is your password reset code`,
-    text: `Dear ${name || "User"},\n\nYour password reset code is: ${code}\n\nIt expires in ${minutes} minutes and can be used once.\nRequested: ${when} (Dhaka time)${requestInfo.ip ? `\nFrom IP address: ${requestInfo.ip}` : ""}\n\nIf you did not ask for this, ignore this email; your password stays the same. Never share this code.\n\nResearch And Extension Center, JKKNIU`,
-    html: createResponsiveEmailTemplate(emailContent),
-  });
-};
-
 /** Tells the account owner that their password was just changed. */
 const sendPasswordChangedMail = async (to, name, requestInfo = {}) => {
   const when = dhakaTime();
@@ -100,7 +58,7 @@ const sendPasswordChangedMail = async (to, name, requestInfo = {}) => {
 
       <div style="padding: 30px; background-color: #fafefd; color: #065f46; font-family: Arial, sans-serif;">
         <p style="font-size: 16px; line-height: 1.6;">Dear <strong>${escapeHtml(name || "User")}</strong>,</p>
-        <p style="font-size: 16px; line-height: 1.6;">The password of your account was changed using an email reset code. All devices that were logged in have been signed out.</p>
+        <p style="font-size: 16px; line-height: 1.6;">The password of your account was changed from the dashboard. All other devices that were logged in have been signed out.</p>
         <p style="font-size: 14px; line-height: 1.6; color: #555;">
           Changed: ${escapeHtml(when)} (Dhaka time)${requestInfo.ip ? `<br>From IP address: ${escapeHtml(requestInfo.ip)}` : ""}
         </p>
@@ -118,7 +76,7 @@ const sendPasswordChangedMail = async (to, name, requestInfo = {}) => {
     from: `"Research And Extension Center" <${process.env.EMAIL_USERNAME}>`,
     to,
     subject: "Your password was changed",
-    text: `Dear ${name || "User"},\n\nThe password of your account was changed using an email reset code. All devices that were logged in have been signed out.\nChanged: ${when} (Dhaka time)${requestInfo.ip ? `\nFrom IP address: ${requestInfo.ip}` : ""}\n\nIf this was not you, secure your email account and contact the system administrator immediately.\n\nResearch And Extension Center, JKKNIU`,
+    text: `Dear ${name || "User"},\n\nThe password of your account was changed from the dashboard. All other devices that were logged in have been signed out.\nChanged: ${when} (Dhaka time)${requestInfo.ip ? `\nFrom IP address: ${requestInfo.ip}` : ""}\n\nIf this was not you, secure your email account and contact the system administrator immediately.\n\nResearch And Extension Center, JKKNIU`,
     html: createResponsiveEmailTemplate(emailContent),
   });
 };
@@ -419,7 +377,6 @@ const sendLoginOtpMail = async (to, name, code, minutes, requestInfo = {}) => {
 
 module.exports = {
   sendLoginOtpMail,
-  sendPasswordResetCodeMail,
   sendPasswordChangedMail,
   sendMailToReviewer,
   sendMailInvoiceToReviewer,

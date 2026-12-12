@@ -7,19 +7,20 @@ const uploads = require("../middlewares/uploadInvoice.js");
 const {
     sanitizeInput,
     loginLimiter,
-    resetRequestLimiter,
-    resetVerifyLimiter,
+    changePasswordLimiter,
 } = require("../middlewares/security.js");
-const { makePasswordResetHandlers } = require("../utils/passwordReset.js");
+const { makeChangePasswordHandler } = require("../utils/passwordChange.js");
 const Admin = require("../models/admin.model.js");
-
-const adminPasswordReset = makePasswordResetHandlers("admin", Admin);
 
 // router.post('/register', adminController.registerAdmin);
 router.post("/login", loginLimiter, adminController.loginAdmin);
 router.post("/login/verify-otp", loginLimiter, adminController.verifyAdminLoginOtp);
-router.post("/forgot-password", resetRequestLimiter, adminPasswordReset.forgotPassword);
-router.post("/reset-password", resetVerifyLimiter, adminPasswordReset.resetPassword);
+router.post(
+    "/change-password",
+    changePasswordLimiter,
+    adminMiddileware.authAdmin,
+    makeChangePasswordHandler("admin", Admin),
+);
 
 router.get("/all", adminMiddileware.authAdmin, adminController.getAllAdmins);
 router.get(
