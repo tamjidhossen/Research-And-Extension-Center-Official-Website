@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, Link } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
@@ -165,14 +165,6 @@ export default function NoticeManagerLogin() {
                   )}
                 </Button>
               </div>
-            </div>
-            <div className="text-right text-sm">
-              <Link
-                to="/notice-manager/forgot-password"
-                className="text-primary hover:underline"
-              >
-                Forgot password?
-              </Link>
             </div>
             <Button type="submit" className="w-full" disabled={isLoading}>
               {isLoading ? "Logging in..." : "Login"}

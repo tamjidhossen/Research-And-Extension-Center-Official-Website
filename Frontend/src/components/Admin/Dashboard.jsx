@@ -32,6 +32,8 @@ import InvoiceManagement from "./InvoiceManagement";
 import AccountsDashboard from "./AccountsDashboard";
 import { cn } from "@/lib/utils";
 import Cookies from "js-cookie";
+import ChangePasswordDialog from "@/components/Auth/ChangePasswordDialog";
+import { setAuthToken } from "@/lib/auth";
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -175,6 +177,10 @@ export default function Dashboard() {
                 <User className="h-4 w-4" />
                 <span className="hidden sm:inline">{adminName}</span>
               </div>
+              <ChangePasswordDialog
+                apiPath="/api/admin/change-password"
+                onNewToken={setAuthToken}
+              />
               <Button
                 variant="outline"
                 size="sm"

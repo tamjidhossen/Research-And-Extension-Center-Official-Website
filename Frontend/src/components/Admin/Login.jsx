@@ -180,14 +180,6 @@ export default function AdminLogin() {
                                 </Button>
                             </div>
                         </div>
-                        <div className="text-right text-sm">
-                            <Link
-                                to="/admin/forgot-password"
-                                className="text-primary hover:underline"
-                            >
-                                Forgot password?
-                            </Link>
-                        </div>
                         <Button type="submit" className="w-full" disabled={isLoading}>
                             {isLoading ? "Checking..." : "Login"}
                         </Button>
