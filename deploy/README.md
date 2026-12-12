@@ -111,12 +111,12 @@ Add `--drop` to replace existing collections. Uploaded files are restored by cop
 
 ## 6. Admin accounts
 
-The password-reset endpoints were removed. Set or change admin passwords from the server:
+The old link-based password-reset endpoints were removed (they were insecure). Users change their own password from the dashboard (see below). A forgotten password is set by an administrator on the server:
 ```bash
 docker compose exec -it rec_backend node scripts/set-admin-password.js admin <email>
 docker compose exec -it rec_backend node scripts/set-admin-password.js noticer <email>
 ```
-The script asks for the password twice (hidden, at least 12 characters), hashes it with bcrypt and clears any pending reset token.
+The script asks for the password twice (hidden, at least 12 characters), hashes it with bcrypt, clears any pending reset token and signs out every session that was opened with the old password.
 
 ### Two-step login (email code)
 
@@ -136,6 +136,16 @@ Rules:
 docker compose exec -T rec_backend node -e "require('nodemailer').createTransport({service:'gmail',auth:{user:process.env.EMAIL_USERNAME,pass:process.env.EMAIL_PASSWORD}}).verify().then(()=>console.log('Gmail OK')).catch(e=>console.log('FAILED',e.message))"
 ```
 Then set `LOGIN_OTP_ENABLED=true` and run `docker compose up -d rec_backend`. To switch it off in an emergency, set it to `false` and restart the backend the same way.
+
+### Change password (dashboard)
+
+Logged-in admins and notice managers have a **Change password** button in the dashboard header, next to Logout. There is **no public "forgot password" page**: someone who forgets their password asks an administrator to set a new one with the script above.
+
+- It requires the **current password** plus the new one (twice).
+- New password: at least **10 characters**, with letters and numbers, and different from the current one.
+- After the change, **every other device is signed out** (tokens issued before the change are rejected). The browser that made the change gets a new token and stays logged in.
+- A "Your password was changed" email is sent to the account (with time and IP).
+- 5 wrong current passwords per IP per 15 minutes, then the requests are blocked.
 
 ## 7. Backups
 

@@ -96,6 +96,16 @@ const submitProposal = async (req, res) => {
                     }
                 });
         }
+        if (
+            error instanceof SyntaxError ||
+            error.name === "ValidationError" ||
+            error.name === "CastError"
+        ) {
+            return res.status(400).json({
+                success: false,
+                message: "Some required fields are missing or invalid.",
+            });
+        }
         res.status(500).json({
             success: false,
             error: "Internal Server Error",

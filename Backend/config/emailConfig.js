@@ -44,64 +44,41 @@ const createResponsiveEmailTemplate = (content) => `
 </html>
 `;
 
-/**
- * Send a password reset email
- * @param {string} to - Recipient email address
- * @param {string} resetLink - Password reset link
- * @returns {Promise} - Resolves when the email is sent successfully
- */
-const sendPasswordResetMail = async (to, resetLink) => {
-  try {
-    // Construct the email content with the new color scheme
-    const emailContent = `
+const dhakaTime = () =>
+  new Date().toLocaleString("en-GB", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" });
+
+/** Tells the account owner that their password was just changed. */
+const sendPasswordChangedMail = async (to, name, requestInfo = {}) => {
+  const when = dhakaTime();
+  const emailContent = `
       <div style="background-color: #065f46; color: white; padding: 40px 30px; text-align: center;">
-        <h1 style="font-size: 28px; font-weight: bold; margin: 0;">Password Reset Request</h1>
-        <p style="font-size: 18px; margin-top: 10px;">Jatiya Kabi Kazi Nazrul Islam University</p>
+        <h1 style="font-size: 28px; font-weight: bold; margin: 0;">Your Password Was Changed</h1>
+        <p style="font-size: 18px; margin-top: 10px;">Research And Extension Center, JKKNIU</p>
       </div>
-      
+
       <div style="padding: 30px; background-color: #fafefd; color: #065f46; font-family: Arial, sans-serif;">
-        <p style="font-size: 16px; line-height: 1.6;">Dear User,</p>
-        <p style="font-size: 16px; line-height: 1.6;">You have requested to reset your password. Please click the button below to reset your password:</p>
-
-        <div style="text-align: center; margin: 30px 0;">
-          <a href="${resetLink}" style="background-color: #056e51; color: white; padding: 15px 25px; text-decoration: none; font-size: 18px; border-radius: 5px; display: inline-block; font-weight: bold;">
-            Reset Password
-          </a>
-        </div>
-
-        <p style="font-size: 16px; line-height: 1.6;">If you did not request this, please ignore this email. This link will expire in 1 hour.</p>
+        <p style="font-size: 16px; line-height: 1.6;">Dear <strong>${escapeHtml(name || "User")}</strong>,</p>
+        <p style="font-size: 16px; line-height: 1.6;">The password of your account was changed from the dashboard. All other devices that were logged in have been signed out.</p>
+        <p style="font-size: 14px; line-height: 1.6; color: #555;">
+          Changed: ${escapeHtml(when)} (Dhaka time)${requestInfo.ip ? `<br>From IP address: ${escapeHtml(requestInfo.ip)}` : ""}
+        </p>
+        <p style="font-size: 14px; line-height: 1.6; color: #b91c1c;">
+          <strong>If this was not you, someone can read your email.</strong> Secure your email account and contact the system administrator immediately.
+        </p>
       </div>
 
       <div style="background-color: #065f46; padding: 25px; text-align: center; font-size: 14px; color: white;">
-        <p style="margin: 0;">For any inquiries, please contact us at:</p>
-        <p style="margin: 10px 0;">
-          <a href="mailto:researchcenter@jkkniu.edu.bd" style="color: #fafefd; text-decoration: none;">researchcenter@jkkniu.edu.bd</a><br>
-          Director<br>
-          Mobile : +8801738113686
-        </p>
-        <p style="margin: 0;">Best regards,<br/>
-        <strong>Research And Extension Center</strong><br/>
-        <span style="font-size: 14px;">Jatiya Kabi Kazi Nazrul Islam University</span></p>
+        <p style="margin: 0;">Research And Extension Center<br/>Jatiya Kabi Kazi Nazrul Islam University</p>
       </div>
     `;
 
-    // Create responsive template for mobile-friendliness
-    const htmlContent = createResponsiveEmailTemplate(emailContent);
-
-    const mailOptions = {
-      from: `"Research And Extension Center" <${process.env.EMAIL_USERNAME}>`,
-      to,
-      subject: "Password Reset Request",
-      text: `Dear User, \n\nYou have requested to reset your password. Please use the following link: ${resetLink} \n\nIf you did not request this, please ignore this email. This link will expire in 1 hour.`,
-      html: htmlContent,
-    };
-
-    const info = await transporter.sendMail(mailOptions);
-    return info;
-  } catch (error) {
-    console.error("Error sending password reset email:", error);
-    throw error;
-  }
+  return transporter.sendMail({
+    from: `"Research And Extension Center" <${process.env.EMAIL_USERNAME}>`,
+    to,
+    subject: "Your password was changed",
+    text: `Dear ${name || "User"},\n\nThe password of your account was changed from the dashboard. All other devices that were logged in have been signed out.\nChanged: ${when} (Dhaka time)${requestInfo.ip ? `\nFrom IP address: ${requestInfo.ip}` : ""}\n\nIf this was not you, secure your email account and contact the system administrator immediately.\n\nResearch And Extension Center, JKKNIU`,
+    html: createResponsiveEmailTemplate(emailContent),
+  });
 };
 
 const sendMailToReviewer = async (to, name, token, expiresIn = 45, project_title, project_description = '') => {
@@ -400,7 +377,7 @@ const sendLoginOtpMail = async (to, name, code, minutes, requestInfo = {}) => {
 
 module.exports = {
   sendLoginOtpMail,
-  sendPasswordResetMail,
+  sendPasswordChangedMail,
   sendMailToReviewer,
   sendMailInvoiceToReviewer,
   sendUpdateRequestEmail
