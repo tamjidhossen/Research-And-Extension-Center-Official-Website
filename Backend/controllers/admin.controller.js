@@ -10,6 +10,12 @@ const {
 const { Reviewer } = require("../models/reviewer.model.js");
 const { Invoice } = require("../models/invoice.model.js");
 const Admin = require("../models/admin.model.js");
+const {
+    isLoginOtpEnabled,
+    startLoginChallenge,
+    verifyLoginChallenge,
+    OtpError,
+} = require("../utils/loginOtp.js");
 const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const {
@@ -102,25 +108,59 @@ const loginAdmin = async (req, res) => {
                 .json({ success: false, message: "Invalid email or password" });
         }
 
-        // Generate a token
-        const token = admin.generateAuthToken();
+        // Second factor: email a one-time code instead of issuing a token.
+        if (isLoginOtpEnabled()) {
+            const challenge = await startLoginChallenge("admin", admin, { ip: req.ip });
+            return res.status(200).json({
+                success: true,
+                otpRequired: true,
+                message: `A login code was sent to ${challenge.maskedEmail}`,
+                ...challenge,
+            });
+        }
 
-        res.status(200).json({
-            success: true,
-            message: "Login successful",
-            admin: {
-                id: admin._id,
-                name: admin.name,
-                email: admin.email,
-            },
-            token,
-        });
+        return sendAdminLoginSuccess(res, admin);
     } catch (error) {
+        if (error instanceof OtpError) {
+            return res.status(error.status).json({ success: false, message: error.message });
+        }
         console.error(error);
         res.status(500).json({
             success: false,
             message: "An error occurred while logging in the admin",
         });
+    }
+};
+
+const sendAdminLoginSuccess = (res, admin) => {
+    const token = admin.generateAuthToken();
+    return res.status(200).json({
+        success: true,
+        message: "Login successful",
+        admin: {
+            id: admin._id,
+            name: admin.name,
+            email: admin.email,
+        },
+        token,
+    });
+};
+
+const verifyAdminLoginOtp = async (req, res) => {
+    try {
+        const { challengeId, otp } = req.body;
+        const adminId = await verifyLoginChallenge("admin", challengeId, otp);
+        const admin = await Admin.findById(adminId);
+        if (!admin) {
+            return res.status(400).json({ success: false, message: "Account not found. Please log in again." });
+        }
+        return sendAdminLoginSuccess(res, admin);
+    } catch (error) {
+        if (error instanceof OtpError) {
+            return res.status(error.status).json({ success: false, message: error.message });
+        }
+        console.error(error);
+        return res.status(500).json({ success: false, message: "An error occurred while verifying the code" });
     }
 };
 
@@ -1083,6 +1123,7 @@ module.exports = {
     getProposal,
     registerAdmin,
     loginAdmin,
+    verifyAdminLoginOtp,
     sentToReviewer,
     updateFiscalYear,
     addReviewer,

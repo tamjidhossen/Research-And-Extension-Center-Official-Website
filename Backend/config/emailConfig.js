@@ -352,7 +352,54 @@ const sendUpdateRequestEmail = async (to, proposalTitle, message, updateLink, ex
   }
 };
 
+const escapeHtml = (value) =>
+  String(value ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+/**
+ * Send a one-time login code (second step after a correct password).
+ */
+const sendLoginOtpMail = async (to, name, code, minutes, requestInfo = {}) => {
+  const when = new Date().toLocaleString("en-GB", { timeZone: "Asia/Dhaka", dateStyle: "medium", timeStyle: "short" });
+  const emailContent = `
+      <div style="background-color: #065f46; color: white; padding: 40px 30px; text-align: center;">
+        <h1 style="font-size: 28px; font-weight: bold; margin: 0;">Your Login Code</h1>
+        <p style="font-size: 18px; margin-top: 10px;">Research And Extension Center, JKKNIU</p>
+      </div>
+
+      <div style="padding: 30px; background-color: #fafefd; color: #065f46; font-family: Arial, sans-serif;">
+        <p style="font-size: 16px; line-height: 1.6;">Dear <strong>${escapeHtml(name || "User")}</strong>,</p>
+        <p style="font-size: 16px; line-height: 1.6;">Use this code to finish signing in. It expires in <strong>${minutes} minutes</strong> and can be used once.</p>
+
+        <div style="text-align: center; margin: 30px 0;">
+          <span style="display: inline-block; font-size: 34px; letter-spacing: 10px; font-weight: bold; background-color: #f0f9f6; border: 2px dashed #065f46; border-radius: 8px; padding: 15px 25px; font-family: 'Courier New', monospace;">${code}</span>
+        </div>
+
+        <p style="font-size: 14px; line-height: 1.6; color: #555;">
+          Requested: ${escapeHtml(when)} (Dhaka time)${requestInfo.ip ? `<br>From IP address: ${escapeHtml(requestInfo.ip)}` : ""}
+        </p>
+        <p style="font-size: 14px; line-height: 1.6; color: #b91c1c;">
+          <strong>If you did not try to sign in, someone knows your password.</strong> Do not share this code; ask the system administrator to change your password immediately.
+        </p>
+      </div>
+
+      <div style="background-color: #065f46; padding: 25px; text-align: center; font-size: 14px; color: white;">
+        <p style="margin: 0;">Research And Extension Center<br/>Jatiya Kabi Kazi Nazrul Islam University</p>
+      </div>
+    `;
+
+  const mailOptions = {
+    from: `"Research And Extension Center" <${process.env.EMAIL_USERNAME}>`,
+    to,
+    subject: `${code} is your login code`,
+    text: `Dear ${name || "User"},\n\nYour login code is: ${code}\n\nIt expires in ${minutes} minutes and can be used once.\nRequested: ${when} (Dhaka time)${requestInfo.ip ? `\nFrom IP address: ${requestInfo.ip}` : ""}\n\nIf you did not try to sign in, someone knows your password. Do not share this code and ask the administrator to change your password.\n\nResearch And Extension Center, JKKNIU`,
+    html: createResponsiveEmailTemplate(emailContent),
+  };
+
+  return transporter.sendMail(mailOptions);
+};
+
 module.exports = {
+  sendLoginOtpMail,
   sendPasswordResetMail,
   sendMailToReviewer,
   sendMailInvoiceToReviewer,

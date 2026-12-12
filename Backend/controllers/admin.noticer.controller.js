@@ -1,4 +1,10 @@
 const AdminNoticer = require("../models/admin.noticer.model.js");
+const {
+    isLoginOtpEnabled,
+    startLoginChallenge,
+    verifyLoginChallenge,
+    OtpError,
+} = require("../utils/loginOtp.js");
 
 const registerAdminNoticer = async (req, res) => {
     try {
@@ -51,17 +57,52 @@ const loginAdminNoticer = async (req, res) => {
             return res.status(400).json({ success: false, message: "Invalid email or password" });
         }
 
-        const token = adminNoticer.generateAuthToken();
+        // Second factor: email a one-time code instead of issuing a token.
+        if (isLoginOtpEnabled()) {
+            const challenge = await startLoginChallenge("noticer", adminNoticer, { ip: req.ip });
+            return res.status(200).json({
+                success: true,
+                otpRequired: true,
+                message: `A login code was sent to ${challenge.maskedEmail}`,
+                ...challenge,
+            });
+        }
 
-        res.status(200).json({
-            success: true,
-            message: "Login successful",
-            adminNoticer: { id: adminNoticer._id, name: adminNoticer.name, email: adminNoticer.email },
-            token,
-        });
+        return sendNoticerLoginSuccess(res, adminNoticer);
     } catch (error) {
+        if (error instanceof OtpError) {
+            return res.status(error.status).json({ success: false, message: error.message });
+        }
         console.error(error);
         res.status(500).json({ success: false, message: "An error occurred while logging in the admin" });
+    }
+};
+
+const sendNoticerLoginSuccess = (res, adminNoticer) => {
+    const token = adminNoticer.generateAuthToken();
+    return res.status(200).json({
+        success: true,
+        message: "Login successful",
+        adminNoticer: { id: adminNoticer._id, name: adminNoticer.name, email: adminNoticer.email },
+        token,
+    });
+};
+
+const verifyNoticerLoginOtp = async (req, res) => {
+    try {
+        const { challengeId, otp } = req.body;
+        const noticerId = await verifyLoginChallenge("noticer", challengeId, otp);
+        const adminNoticer = await AdminNoticer.findById(noticerId);
+        if (!adminNoticer) {
+            return res.status(400).json({ success: false, message: "Account not found. Please log in again." });
+        }
+        return sendNoticerLoginSuccess(res, adminNoticer);
+    } catch (error) {
+        if (error instanceof OtpError) {
+            return res.status(error.status).json({ success: false, message: error.message });
+        }
+        console.error(error);
+        return res.status(500).json({ success: false, message: "An error occurred while verifying the code" });
     }
 };
 
@@ -94,6 +135,7 @@ const deleteAdminNoticer = async (req, res) => {
 module.exports = {
     registerAdminNoticer,
     loginAdminNoticer,
+    verifyNoticerLoginOtp,
     getAllAdminNoticer,
     deleteAdminNoticer,
 };
