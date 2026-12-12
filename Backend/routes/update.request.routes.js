@@ -2,7 +2,7 @@ const express = require('express');
 const router = express.Router();
 const updateRequestController = require('../controllers/update.request.controller.js');
 const adminMiddleware = require('../middlewares/admin.auth.middleware.js');
-const upload = require('../middlewares/uploadPDF.js');
+const { tokenLimiter } = require('../middlewares/security.js');
 
 router.post(
     '/send',
@@ -14,6 +14,6 @@ router.get('/:id', adminMiddleware.authAdmin, updateRequestController.getRequest
 router.delete('/:id', adminMiddleware.authAdmin, updateRequestController.deleteRequest);
 
 // Public routes
-router.get('/verify/:token', updateRequestController.verifyRequestToken);
+router.get('/verify/:token', tokenLimiter, updateRequestController.verifyRequestToken);
 
 module.exports = router;
