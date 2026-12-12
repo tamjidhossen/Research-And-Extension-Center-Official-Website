@@ -59,6 +59,7 @@ Docker publishes ports on `127.0.0.1` only. Docker's firewall rules bypass UFW, 
 | `FRONTEND_URL`, `FRONTEND_BASE_URL`, `BACKEND_URL` | `https://researchcenter.jkkniu.edu.bd` |
 | `CORS_ORIGINS` | `https://researchcenter.jkkniu.edu.bd` |
 | `TRUST_PROXY_HOPS` | `1` (one reverse proxy: Caddy) |
+| `LOGIN_OTP_ENABLED` | `true` to require an emailed code at login (see section 6); needs working email |
 
 Generate the secrets on the server and never reuse one key for two purposes:
 ```bash
@@ -116,6 +117,25 @@ docker compose exec -it rec_backend node scripts/set-admin-password.js admin <em
 docker compose exec -it rec_backend node scripts/set-admin-password.js noticer <email>
 ```
 The script asks for the password twice (hidden, at least 12 characters), hashes it with bcrypt and clears any pending reset token.
+
+### Two-step login (email code)
+
+With `LOGIN_OTP_ENABLED=true` in `Backend/.env`, admin and notice-manager logins need two steps:
+1. Correct email + password: no token yet. A 6-digit code is emailed to the account's address.
+2. The code is entered on the login page and the token is issued.
+
+Rules:
+- A code is valid for **5 minutes**, works **once**, and only the newest code for an account is valid.
+- After **5 wrong codes** the attempt is cancelled and the user starts again from the password.
+- A new code can be requested after **60 seconds** ("Resend code").
+- Only hashes of the code are stored, in the `loginotps` collection; MongoDB deletes expired entries automatically.
+- The email shows the time and IP address of the attempt, so a user who did not try to log in knows their password is compromised.
+
+**Enable it only after email works.** If the email cannot be sent, login stops at step 1 with "Could not send the login code email", and nobody can log in. Test the Gmail settings first:
+```bash
+docker compose exec -T rec_backend node -e "require('nodemailer').createTransport({service:'gmail',auth:{user:process.env.EMAIL_USERNAME,pass:process.env.EMAIL_PASSWORD}}).verify().then(()=>console.log('Gmail OK')).catch(e=>console.log('FAILED',e.message))"
+```
+Then set `LOGIN_OTP_ENABLED=true` and run `docker compose up -d rec_backend`. To switch it off in an emergency, set it to `false` and restart the backend the same way.
 
 ## 7. Backups
 
