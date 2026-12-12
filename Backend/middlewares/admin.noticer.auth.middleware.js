@@ -13,7 +13,10 @@ module.exports.authAdminNoticer = async (req, res, next) => {
 
     try {
         // Verify JWT token
-        const decoded = jwt.verify(token, process.env.SECRET_KEY_ADMIN);
+        const decoded = jwt.verify(token, process.env.SECRET_KEY_ADMIN, { algorithms: ["HS256"] });
+        if (decoded.role !== "noticer" || typeof decoded._id !== "string") {
+            return res.status(401).json({ success: false, message: "Unauthorized" });
+        }
 
         // Find the admin noticer by ID
         const user = await AdminNoticer.findOne({ _id: decoded._id });

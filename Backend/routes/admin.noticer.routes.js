@@ -1,6 +1,7 @@
 const express = require("express");
 const { registerAdminNoticer, loginAdminNoticer, getAllAdminNoticer, deleteAdminNoticer } = require("../controllers/admin.noticer.controller");
 const adminMiddleware = require('../middlewares/admin.auth.middleware.js');
+const { loginLimiter } = require("../middlewares/security.js");
 
 const router = express.Router();
 
@@ -8,7 +9,7 @@ const router = express.Router();
 router.post("/register", adminMiddleware.authAdmin, registerAdminNoticer);
 
 // Route for logging in an admin noticer
-router.post("/login", loginAdminNoticer);
+router.post("/login", loginLimiter, loginAdminNoticer);
 
 // Route for getting all admin noticers
 router.get("/all", adminMiddleware.authAdmin, getAllAdminNoticer);

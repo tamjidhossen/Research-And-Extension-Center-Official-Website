@@ -1,0 +1,50 @@
+{
+	email researchcenter@jkkniu.edu.bd
+}
+
+# Research and Extension Center
+researchcenter.jkkniu.edu.bd {
+	encode zstd gzip
+
+	# Backend API (Docker, bound to 127.0.0.1 only)
+	handle /v1/* {
+		request_body {
+			max_size 30MB
+		}
+		reverse_proxy 127.0.0.1:5000
+	}
+
+	# Uploaded files: only real document/image types from the known folders.
+	# Anything else (.php, .html, .svg, .js, ...) gets 404, so a disguised
+	# upload can never be served or executed.
+	@rec_uploads_ok path_regexp (?i)^/uploads/(proposal|document|marksheet|evaluation_sheet|invoice|notices|profile)/[^/]+\.(pdf|docx?|jpe?g|jfif|png)$
+	handle @rec_uploads_ok {
+		root * /var/www/rec_website
+		file_server
+	}
+	handle /uploads/* {
+		respond 404
+	}
+
+	# Frontend (React app served by nginx in Docker)
+	handle {
+		reverse_proxy 127.0.0.1:5001
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000;"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		X-Frame-Options "DENY"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		Content-Security-Policy "default-src 'self' 'unsafe-inline' 'unsafe-eval'; img-src 'self' data: blob:; connect-src 'self' https://researchcenter.jkkniu.edu.bd; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+		-Server
+	}
+
+	log {
+		output file /var/log/caddy/researchcenter.log {
+			roll_size 20MiB
+			roll_keep 10
+		}
+	}
+}

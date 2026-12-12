@@ -2,7 +2,13 @@ name: rec-prod
 
 services:
   rec_mongo:
-    image: mongo:8.0.4
+    # 8.0.x patch upgrade (fixes CVE-2025-14847 "MongoBleed"); same data format as 8.0.4
+    image: mongo:8.0.34
+    environment:
+      # MongoDB 8 refuses to start on kernels reported as 6.19+/7.0.x
+      # (SERVER-121912). Ubuntu's 7.0.0-xx kernels already contain the
+      # upstream 7.0.14 fix; letting glibc own rseq skips the false check.
+      GLIBC_TUNABLES: glibc.pthread.rseq=1
     volumes:
       - rec_mongo_data:/data/db
     networks:
@@ -22,8 +28,12 @@ services:
       - ../uploads/evaluation_sheet:/app/uploads/evaluation_sheet
       - ../uploads/invoice:/app/uploads/invoice
       - ../uploads/notices:/app/uploads/notices
+      - ../uploads/profile:/app/uploads/profile
     ports:
-      - "5000:4000"
+      # Only reachable from this machine (the nginx reverse proxy). Docker port
+      # mappings bypass UFW, so never publish on 0.0.0.0 unless a proxy on
+      # another machine needs it (then set REC_BIND_ADDRESS in a root .env).
+      - "${REC_BIND_ADDRESS:-127.0.0.1}:5000:4000"
     networks:
       - rec-network
     depends_on:
@@ -40,7 +50,7 @@ services:
         - VITE_JWT_TOKEN_KEY=adminToken
     restart: unless-stopped
     ports:
-      - "5001:80"
+      - "${REC_BIND_ADDRESS:-127.0.0.1}:5001:80"
     env_file: ./Frontend/.env
     volumes:
       - rec_frontend_build:/srv

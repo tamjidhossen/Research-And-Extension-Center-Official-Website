@@ -4,13 +4,14 @@ const adminController = require("../controllers/admin.controller.js");
 const upload = require("../middlewares/uploadDocument.js");
 const adminMiddileware = require("../middlewares/admin.auth.middleware.js");
 const uploads = require("../middlewares/uploadInvoice.js");
+const { sanitizeInput, loginLimiter } = require("../middlewares/security.js");
 
 // router.post('/register', adminController.registerAdmin);
-router.post("/login", adminController.loginAdmin);
+router.post("/login", loginLimiter, adminController.loginAdmin);
 
 router.get("/all", adminMiddileware.authAdmin, adminController.getAllAdmins);
 router.get(
-    "get-admin/:id",
+    "/get-admin/:id",
     adminMiddileware.authAdmin,
     adminController.getAdmin,
 );
@@ -36,12 +37,14 @@ router.post(
         { name: "review_form", maxCount: 1 },
         { name: "invoice", maxCount: 1 },
     ]),
+    sanitizeInput,
     adminController.updatedDocument,
 );
 router.post(
     "/reviewer-invoice",
     adminMiddileware.authAdmin,
     uploads.single("invoice"),
+    sanitizeInput,
     adminController.sendInvoice,
 );
 router.get(
@@ -69,11 +72,6 @@ router.post(
     adminMiddileware.authAdmin,
     adminController.updateApprovalBudget,
 );
-router.post(
-    "/research-proposal/request-reset-password",
-    adminController.requestPasswordReset,
-);
-router.post("/research-proposal/reset-password", adminController.resetPassword);
 router.post(
     "/research-proposal/sent-to-reviewer",
     adminMiddileware.authAdmin,

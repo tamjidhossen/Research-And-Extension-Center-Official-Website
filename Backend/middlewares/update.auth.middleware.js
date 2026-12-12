@@ -20,7 +20,7 @@ const verifyUpdateToken = async (req, res, next) => {
 
         try {
             // Verify the token
-            const decoded = jwt.verify(update_token, process.env.SECRET_KEY_UPDATE_REQUEST);
+            const decoded = jwt.verify(update_token, process.env.SECRET_KEY_UPDATE_REQUEST, { algorithms: ['HS256'] });
             // Add decoded data to request
             req.updateData = decoded;
             next();

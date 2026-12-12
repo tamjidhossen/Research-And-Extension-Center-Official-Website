@@ -33,6 +33,9 @@ const registerAdminNoticer = async (req, res) => {
 const loginAdminNoticer = async (req, res) => {
     try {
         const { email, password } = req.body;
+        if (typeof email !== "string" || typeof password !== "string") {
+            return res.status(400).json({ success: false, message: "Invalid email or password" });
+        }
 
         if (!email || !password) {
             return res.status(400).json({ success: false, message: "Email and password are required" });

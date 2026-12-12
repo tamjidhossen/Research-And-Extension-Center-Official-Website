@@ -4,20 +4,27 @@ const teacherProposalController = require('../controllers/teacher.proposal.contr
 const studentProposalController = require('../controllers/student.proposal.controller.js');
 const upload = require('../middlewares/uploadPDF.js');
 const { verifyUpdateToken } = require('../middlewares/update.auth.middleware.js');
+const { sanitizeInput, submitLimiter } = require('../middlewares/security.js');
 
-router.post('/teacher/submit', upload.fields([{ name: 'partA' }, { name: 'partB' }]), teacherProposalController.submitProposal);
+const proposalFiles = upload.fields([{ name: 'partA', maxCount: 1 }, { name: 'partB', maxCount: 1 }]);
+
+router.post('/teacher/submit', submitLimiter, proposalFiles, sanitizeInput, teacherProposalController.submitProposal);
 
 // Add middleware to update routes
 router.post('/teacher/update',
-    upload.fields([{ name: 'partA' }, { name: 'partB' }]),
+    submitLimiter,
+    proposalFiles,
+    sanitizeInput,
     verifyUpdateToken,
     teacherProposalController.updateProposal
 );
 
-router.post('/student/submit', upload.fields([{ name: 'partA' }, { name: 'partB' }]), studentProposalController.submitProposal);
+router.post('/student/submit', submitLimiter, proposalFiles, sanitizeInput, studentProposalController.submitProposal);
 
 router.post('/student/update',
-    upload.fields([{ name: 'partA' }, { name: 'partB' }]),
+    submitLimiter,
+    proposalFiles,
+    sanitizeInput,
     verifyUpdateToken,
     studentProposalController.updateProposal
 );

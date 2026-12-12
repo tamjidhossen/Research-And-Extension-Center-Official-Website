@@ -12,7 +12,10 @@ module.exports.authAdmin = async (req, res, next) => {
     }
 
     try {
-        const decoded = jwt.verify(token, process.env.SECRET_KEY_ADMIN);
+        const decoded = jwt.verify(token, process.env.SECRET_KEY_ADMIN, { algorithms: ['HS256'] });
+        if (decoded.role !== 'admin' || typeof decoded._id !== 'string') {
+            return res.status(401).json({ success: false, message: 'Unauthorized' });
+        }
         const user = await adminModel.findOne({ _id: decoded._id });
         if (!user) {
             return res.status(401).json({ success: false, message: 'User not found' });
