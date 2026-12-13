@@ -19,6 +19,7 @@ Docker publishes ports on `127.0.0.1` only. Docker's firewall rules bypass UFW, 
 ```
 /var/www/rec_website/            chmod 711
 ├── rec/                         this repository (chmod 750)
+│   ├── .env                     chmod 600, database accounts (see 2.1)
 │   ├── Backend/.env             chmod 600
 │   └── Frontend/.env            chmod 600
 ├── uploads/                     proposal, document, marksheet, evaluation_sheet,
@@ -29,7 +30,7 @@ Docker publishes ports on `127.0.0.1` only. Docker's firewall rules bypass UFW, 
     └── scripts/backup.sh, backup.log
 ```
 
-`docker-compose.yml` mounts `../uploads/*` into the backend, so the repository must live in `/var/www/rec_website/rec`.
+`docker-compose.yml` mounts `../uploads/*` into the backend, so the repository must live in `/var/www/rec_website/rec`. The backend runs as the `node` user (uid 1000) inside its container, so the `uploads/` folders must be owned by uid 1000 on the host (`sudo chown -R 1000:1000 /var/www/rec_website/uploads`).
 
 ## 1. Server prerequisites
 
@@ -53,7 +54,7 @@ Docker publishes ports on `127.0.0.1` only. Docker's firewall rules bypass UFW, 
 |---|---|
 | `PORT` | `4000` |
 | `NODE_ENV` | `production` |
-| `DB_URI` | `mongodb://rec_mongo:27017/RECDB` |
+| `DB_URI` | Only for running the backend outside Docker. In Docker, `docker-compose.yml` sets it from the root `.env` (section 2.1). |
 | `SECRET_KEY_STUDENT`, `SECRET_KEY_TEACHER`, `SECRET_KEY_REVIEWER`, `SECRET_KEY_ADMIN`, `SECRET_KEY_UPDATE_REQUEST` | **each a different** `openssl rand -hex 48` |
 | `EMAIL_USERNAME` / `EMAIL_PASSWORD` | Gmail address and a Gmail **App Password** |
 | `FRONTEND_URL`, `FRONTEND_BASE_URL`, `BACKEND_URL` | `https://researchcenter.jkkniu.edu.bd` |
@@ -68,6 +69,33 @@ umask 077
 for k in STUDENT TEACHER REVIEWER ADMIN UPDATE_REQUEST; do echo "SECRET_KEY_$k=$(openssl rand -hex 48)"; done
 ```
 Changing `SECRET_KEY_ADMIN` logs everyone out. Changing `SECRET_KEY_REVIEWER` / `SECRET_KEY_UPDATE_REQUEST` invalidates review and update links that were already emailed.
+
+### 2.1 Database accounts (`.env` next to `docker-compose.yml`)
+
+MongoDB runs with authentication (`--auth`) and is only reachable from the backend, on an internal Docker network with no internet access. Two accounts:
+
+| Account | Rights | Used by |
+|---|---|---|
+| `MONGO_APP_USERNAME` (`rec_app`) | read/write on `RECDB` only | the backend |
+| `MONGO_ROOT_USERNAME` (`rec_admin`) | MongoDB administrator | backups, restores, maintenance |
+
+Create the file from `.env.example`, with a different `openssl rand -hex 24` password for each account, and `chmod 600 .env`. `docker compose` refuses to start if a value is missing.
+
+- **New, empty database:** the accounts are created automatically on the first start (`deploy/mongo-init/01-create-app-user.js`).
+- **Existing database without authentication:** create both accounts first, while authentication is still off, then deploy the new `docker-compose.yml`:
+  ```bash
+  set -a; . ./.env; set +a
+  docker compose exec -T rec_mongo mongosh --quiet <<EOF
+  db.getSiblingDB("admin").createUser({user: "$MONGO_ROOT_USERNAME", pwd: "$MONGO_ROOT_PASSWORD", roles: ["root"]});
+  db.getSiblingDB("RECDB").createUser({user: "$MONGO_APP_USERNAME", pwd: "$MONGO_APP_PASSWORD", roles: [{role: "readWrite", db: "RECDB"}]});
+  EOF
+  docker compose up -d --build
+  ```
+- **Open a database shell** (as administrator):
+  ```bash
+  docker compose exec rec_mongo sh -c 'mongosh -u "$MONGO_INITDB_ROOT_USERNAME" -p "$MONGO_INITDB_ROOT_PASSWORD" --authenticationDatabase admin RECDB'
+  ```
+- **Change a password:** `db.getSiblingDB("RECDB").changeUserPassword("rec_app", "<new>")` (or `admin` / `rec_admin`) in that shell, update `.env`, then `docker compose up -d`.
 
 `Frontend/.env`:
 ```
@@ -105,9 +133,9 @@ The `/uploads` rule only serves known document/image extensions from known folde
 
 ```bash
 cd /var/www/rec_website/rec
-docker compose exec -T rec_mongo mongorestore --gzip --archive --nsInclude 'RECDB.*' < /path/to/backup.archive.gz
+docker compose exec -T rec_mongo sh -c 'cfg=$(mktemp); printf "password: \"%s\"\n" "$MONGO_INITDB_ROOT_PASSWORD" > "$cfg"; mongorestore --config "$cfg" -u "$MONGO_INITDB_ROOT_USERNAME" --authenticationDatabase admin --gzip --archive --nsInclude "RECDB.*"; rc=$?; rm -f "$cfg"; exit $rc' < /path/to/backup.archive.gz
 ```
-Add `--drop` to replace existing collections. Uploaded files are restored by copying them back into `/var/www/rec_website/uploads/`.
+Add `--drop` (after `--archive`) to replace existing collections. To check a backup without touching live data, restore it into another database name instead: `--nsFrom "RECDB.*" --nsTo "RESTORETEST.*"`, then drop `RESTORETEST`. Uploaded files are restored by copying them back into `/var/www/rec_website/uploads/`.
 
 ## 6. Admin accounts
 
